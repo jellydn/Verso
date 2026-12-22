@@ -51,6 +51,8 @@ impl Books {
     pub(super) fn refresh(&mut self, t: &Theme) {
         if self.is_home() {
             self.refresh_home(t);
+            // Whatever changed Home may have changed its book or its card.
+            self.ensure_synopsis_read();
             return;
         }
         self.pending_opened = false;
@@ -66,8 +68,11 @@ impl Books {
         } else {
             Vec::new()
         };
-        self.shared_names =
-            if self.navigation.folder.is_none() { collections::shared_names(&self.folders) } else { HashSet::new() };
+        self.shared_names = if self.navigation.folder.is_none() {
+            self.collections.shared_names(&self.folders)
+        } else {
+            HashSet::new()
+        };
         if in_groups && self.navigation.browse == Browse::Status {
             // A state change can empty the open group.
             let place = self.navigation.group_place();
@@ -510,7 +515,7 @@ impl Books {
             Vec::new()
         } else {
             let per_page = self.grid.paging().per_page.max(1);
-            let folders: Vec<String> = self.folders.iter().map(|p| collections::name(p)).collect();
+            let folders: Vec<String> = self.folders.iter().map(|p| folder_name(p, self.l10n)).collect();
             let texts = folders
                 .iter()
                 .map(String::as_str)
@@ -528,7 +533,7 @@ impl Books {
     pub(super) fn page_start(&self, page: usize) -> String {
         let i = page * self.grid.paging().per_page;
         if let Some(path) = self.folders.get(i) {
-            return collections::name(path);
+            return folder_name(path, self.l10n);
         }
         if let Some(tile) = self.tile(i) {
             return tile.name.clone();

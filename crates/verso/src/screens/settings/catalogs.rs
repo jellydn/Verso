@@ -68,7 +68,7 @@ impl TestError {
             TestError::NoConnection => l10n.t("online-err-no-connection").into_owned(),
             TestError::Fetch(F::Tls(_)) => l10n.fmt("online-err-tls", &[("device", dev.into())]),
             TestError::Fetch(F::Timeout) => l10n.t("online-err-timeout").into_owned(),
-            TestError::Fetch(F::Unreachable(_)) => l10n.t("online-err-unreachable").into_owned(),
+            TestError::Fetch(F::Unreachable(_)) => l10n.t("catalog-test-unreachable").into_owned(),
             TestError::Fetch(F::Status(429)) => l10n.t("online-err-busy").into_owned(),
             TestError::Fetch(F::Status(code)) => l10n.fmt("online-err-status", &[("code", (*code).into())]),
             TestError::Fetch(F::TooLarge(_)) => l10n.t("online-err-too-large").into_owned(),
@@ -946,7 +946,10 @@ impl Page for CatalogPage {
         let note = match (self.testing, &self.tested) {
             (Some(_), _) => l10n.t("catalog-testing").into_owned(),
             (None, Some(Ok(()))) => l10n.t("catalog-test-ok").into_owned(),
-            (None, Some(Err(e))) => l10n.fmt("catalog-test-error", &[("error", e.message(l10n).into())]),
+            // Some of the messages end in a full stop, which the note adds.
+            (None, Some(Err(e))) => {
+                l10n.fmt("catalog-test-error", &[("error", e.message(l10n).trim_end_matches('.').into())])
+            }
             (None, None) => l10n.t("catalog-test-idle").into_owned(),
         };
         rows.push(
@@ -1279,7 +1282,9 @@ impl CatalogFolderScreen {
     /// ones a scan found, and a root that has vanished since is still
     /// offered — choosing it is checked at save, like any folder.
     /// With no snapshot (no Books under Settings), the roots alone are
-    /// offered. A folder outside every library root is never offered.
+    /// offered. A folder outside every library root is never offered, nor
+    /// the device store's folder (Collections' `store_books`), which belongs
+    /// to the store and isn't scanned for books saved there.
     fn offered(&self, roots: &[PathBuf]) -> Vec<PathBuf> {
         let tree =
             self.library.as_deref().map(|index| crate::library::collections::Collections::from_index(index, roots));
@@ -1289,9 +1294,13 @@ impl CatalogFolderScreen {
                 existing.push(root.clone());
             }
         }
-        let mut subs: Vec<PathBuf> = tree
-            .as_ref()
-            .map_or_else(Vec::new, |tree| tree.folders.keys().filter(|p| !existing.contains(*p)).cloned().collect());
+        let mut subs: Vec<PathBuf> = tree.as_ref().map_or_else(Vec::new, |tree| {
+            tree.folders
+                .keys()
+                .filter(|p| !existing.contains(*p) && tree.store_books.as_ref() != Some(*p))
+                .cloned()
+                .collect()
+        });
         subs.sort_by_cached_key(|p| {
             let root_pos = roots.iter().position(|r| p.starts_with(r)).unwrap_or(usize::MAX);
             (root_pos, folder_label(p, roots).to_lowercase(), p.clone())

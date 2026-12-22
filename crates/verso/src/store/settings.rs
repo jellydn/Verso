@@ -111,11 +111,18 @@ pub struct Settings {
     pub library_progress_by_length: bool,
     /// Show the Recent books (or Start reading) grid on Home. Settings → Library → Home.
     pub home_recent_books: bool,
+    /// What Continue reading's card on Home shows: the item under the
+    /// author and the two rows above the progress bar.
+    /// Settings → Library → Home.
+    pub home_card: crate::home_card::HomeCard,
     /// List `.txt` files as books. Settings → Library → Text files, like the one below.
     pub text_files: bool,
     /// The smallest `.txt` listed, in KB; 0 lists every size, at most
     /// `TextFiles::MAX_MIN_KB`.
     pub text_files_min_kb: u32,
+    /// List the device store's DRM-free books (Kobo's `.kobo/kepub`) where
+    /// there is a store. Settings → Library.
+    pub show_store_books: bool,
     /// Show the Reading stats card on Home. Settings → Library → Home.
     pub home_reading_stats: bool,
     /// Untested Kindle models whose notice was dismissed
@@ -321,8 +328,10 @@ impl Default for Settings {
             library_progress_style: ProgressStyle::default(),
             library_progress_by_length: false,
             home_recent_books: true,
+            home_card: crate::home_card::HomeCard::default(),
             text_files: true,
             text_files_min_kb: TextFiles::DEFAULT_MIN_KB,
+            show_store_books: true,
             home_reading_stats: true,
             untested_seen: Vec::new(),
             koreader_progress: true,
@@ -397,6 +406,12 @@ impl Settings {
     /// Which `.txt` files the library lists.
     pub fn text_files(&self) -> TextFiles {
         TextFiles { show: self.text_files, min_kb: self.text_files_min_kb }
+    }
+    /// What Home's Library counts for `roots` depend on besides the index:
+    /// store books count only where the device has a store.
+    pub fn library_scope(&self, roots: &[std::path::PathBuf]) -> crate::library::home::LibraryScope {
+        let store_books = self.show_store_books && crate::platform::storage::store_books().is_some();
+        crate::library::home::LibraryScope::new(roots, self.text_files(), store_books)
     }
     /// The dark-mode waveform settings the platform needs.
     pub fn dark_refresh(&self) -> DarkRefresh {
@@ -1017,6 +1032,7 @@ mod tests {
                 "library_progress_style",
                 "library_progress_by_length",
                 "home_recent_books",
+                "home_card",
                 "text_files",
                 "text_files_min_kb",
                 "home_reading_stats",
@@ -1382,6 +1398,12 @@ mod tests {
         settings.tap_zones = TapZones::Mirrored;
         settings.bookmark_corner = false;
         settings.rtl_page_turns = false;
+        assert_eq!(settings.home_card, crate::home_card::HomeCard::default());
+        settings.home_card.under_author = Some(crate::home_card::HomeItem::Series);
+        settings.home_card.rows = [
+            [Some(crate::home_card::HomeItem::ChapterPagesLeft), None],
+            [Some(crate::home_card::HomeItem::TimeLeftBook), Some(crate::home_card::HomeItem::BookPage)],
+        ];
         settings.home_recent_books = false;
         settings.home_reading_stats = false;
         let json = serde_json::to_string(&settings)?;
@@ -1391,6 +1413,7 @@ mod tests {
             (restored.page_flash, restored.tap_zones, restored.bookmark_corner, restored.rtl_page_turns),
             (6, TapZones::Mirrored, false, false)
         );
+        assert_eq!(restored.home_card, settings.home_card);
         assert_eq!((restored.home_recent_books, restored.home_reading_stats), (false, false));
         // The daily goal starts off, round-trips and stays within 8 hours.
         assert_eq!(restored.daily_reading_goal_mins, 0);

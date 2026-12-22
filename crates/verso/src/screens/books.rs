@@ -57,6 +57,7 @@ use verso_update::check::Offer;
 
 mod actions;
 mod browse;
+pub(crate) mod continue_card;
 mod cover_draw;
 mod folder_tile;
 mod gesture;
@@ -71,6 +72,7 @@ mod rows;
 mod screen;
 mod selection;
 mod sheets;
+mod synopsis;
 mod text;
 mod thumbnails;
 use browse::GroupTile;
@@ -91,7 +93,8 @@ pub(super) use sheets::fit_samples;
 pub(crate) use sheets::{ConfirmDelete, Details, synopsis_html};
 use sheets::{ConfirmRequest, JumpEvent, NameEvent, NameOperation, NameSheet, PageJump, refresh_sheet_page};
 use text::{
-    CountNoun, counted, folder_delete_message, folder_subtitle, missing_message, path_tail, smart_counts, status,
+    CountNoun, counted, folder_delete_message, folder_name, folder_subtitle, missing_message, path_tail, smart_counts,
+    status,
 };
 use thumbnails::{CoverSpec, Fit, Thumbnails};
 
@@ -297,6 +300,13 @@ pub struct Books {
     progress: progress::Look,
     /// Show Recent books / Start reading on Home (Settings → Library → Home).
     home_recent_books: bool,
+    /// What the Continue reading card shows (Settings → Library → Home).
+    home_card: crate::home_card::HomeCard,
+    /// The saved synopsis excerpt for the card (`home-synopsis.json`),
+    /// loaded at startup so Home's first frame can show it.
+    home_synopsis: Option<crate::store::Synopsis>,
+    /// The synopsis read running on its thread; one at a time.
+    synopsis_read: Option<synopsis::Read>,
     /// Show the Reading stats card on Home (Settings → Library → Home).
     home_reading_stats: bool,
     /// Tiles or rows in Library and Search, chosen in the sort menu.
@@ -484,7 +494,7 @@ impl Books {
             started.elapsed().as_micros()
         );
         let mut home = home.unwrap_or_default();
-        let library_counts_scanning = home.library_counts_stale(&roots, settings.text_files());
+        let library_counts_scanning = home.library_counts_stale(&settings.library_scope(&roots));
         if library_counts_scanning {
             home.set_library_counts((0, 0, 0));
         }
@@ -495,6 +505,9 @@ impl Books {
         let library = library.unwrap_or_else(|| store.library_worker(worker.waker()));
         let worker_us = t_lib.elapsed().as_micros();
         let navigation_writer = NavigationWriter::new(store.clone(), worker.waker());
+        // Loaded before the first layout: the stacked card reserves the
+        // excerpt's lines from the first frame.
+        let home_synopsis = store.home_synopsis();
         let cy = t.top_bar / 2;
         let narrow = screen.w < t.mm(100.0);
         // Read before the tray is placed: on a narrow screen the Catalogs
@@ -590,6 +603,9 @@ impl Books {
             format_tags: settings.format_tags,
             progress: progress::Look::of(&settings),
             home_recent_books: settings.home_recent_books,
+            home_card: settings.home_card,
+            home_synopsis,
+            synopsis_read: None,
             home_reading_stats: settings.home_reading_stats,
             view: settings.library_view,
             sort_keys: sort::Keys::default(),
@@ -742,9 +758,12 @@ impl Books {
             && self.folders.is_empty()
     }
     /// `New folder` is shown inside any folder during normal browsing and
-    /// Cut-and-paste carrying, hidden at the multi-root list and during multi-select.
+    /// Cut-and-paste carrying, hidden at the multi-root list, during
+    /// multi-select and inside the read-only store books folder.
     pub(super) fn show_new_folder(&self) -> bool {
-        !self.in_groups() && self.navigation.folder.is_some() && (self.selection.is_none() || self.carrying())
+        !self.in_groups()
+            && self.navigation.folder.as_deref().is_some_and(|p| !files::is_store_books_folder(p))
+            && (self.selection.is_none() || self.carrying())
     }
     /// The sort button shows in Search and, like `New folder`, inside folders
     /// outside multi-select (the multi-root list holds only folders). In a

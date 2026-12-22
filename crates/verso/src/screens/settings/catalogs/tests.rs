@@ -239,6 +239,21 @@ fn test_connection_answers_on_the_page() {
     assert_eq!(toast.as_deref(), Some("This address isn't an OPDS catalog"));
     assert_eq!(screen.page.tested, Some(Err(TestError::NotCatalog)));
 
+    // Nothing listens there (port 1): the server's fault, not the internet's,
+    // and the note under the button ends in one full stop.
+    let mut catalog = sample("home");
+    catalog.url = "http://127.0.0.1:1/opds".into();
+    let (mut screen, _) = editor(&server, &catalog, true, false);
+    draw(&mut screen, &t, SCREEN);
+    let test_rect = screen.control("test");
+    tap(&mut screen, &t, SCREEN, test_rect);
+    let toast = settle(&mut screen, &t, SCREEN);
+    let unreachable = "Couldn't reach the server at this address.";
+    assert_eq!(toast.as_deref(), Some(unreachable));
+    let sections = screen.page.sections();
+    let note = sections.iter().flat_map(|s| &s.rows).find(|r| r.id == "test").and_then(|r| r.note.as_deref());
+    assert_eq!(note, Some(unreachable));
+
     // A real feed mislabelled `text/html` (chitanka.info): the body
     // decides, so it connects.
     let server = Server::answering(|_| Http::Answer(200, "Content-Type: text/html; charset=UTF-8\r\n".into(), feed()));
@@ -532,12 +547,17 @@ fn save_books_to_lists_only_library_folders() {
     std::fs::create_dir_all(&sub).unwrap();
     std::fs::create_dir_all(&other).unwrap();
     std::fs::write(sub.join("a.epub"), b"").unwrap();
+    // A Kobo's store folder, under the library folder, is never offered.
+    let kepub = root.join(".kobo/kepub");
+    let _kobo = crate::platform::storage::override_store_books(&kepub);
 
     let store = Store::at(dir.path().join("data"));
     store.update_settings(|s| s.library_folders = Some(vec![root.clone()])).unwrap();
     let mut book = crate::library::selection_tests::book(0);
     book.path = sub.join("a.epub");
-    let snapshot = Arc::new(crate::library::LibraryIndex { books: vec![book], ..Default::default() });
+    let mut store_book = crate::library::selection_tests::book(1);
+    store_book.path = kepub.join("2edaaf40");
+    let snapshot = Arc::new(crate::library::LibraryIndex { books: vec![book, store_book], ..Default::default() });
     // The saved index stays empty: under the old disk read the subfolder
     // would vanish, so offering it proves the snapshot is the source.
     store.save_library(&crate::library::LibraryIndex::default()).unwrap();

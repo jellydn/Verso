@@ -159,6 +159,7 @@ impl Books {
                 cover: Cover::Pending,
                 available: true,
                 metadata_pending: false,
+                drm_protected: false,
             },
             t,
         )
@@ -226,6 +227,9 @@ impl Books {
         let guide = crate::guide::is(&id);
         if !guide {
             self.store.select_home_book(&book);
+            // The card's synopsis is read while the book opens, so it is
+            // there on return (nothing is read on the UI thread).
+            self.start_synopsis_read(&book);
         }
         self.save_navigation();
         self.warm_seq = self.warm_seq.wrapping_add(1);

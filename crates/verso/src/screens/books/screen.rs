@@ -221,11 +221,11 @@ impl Screen for Books {
             search.current.draw(cx);
             let label = match &search.scope {
                 Scope::All => counted(self.books.len(), CountNoun::Result, cx.l10n),
-                Scope::Collection(folder) => {
+                Scope::Collection { folder, .. } => {
                     format!(
                         "{} · {}",
                         counted(self.books.len(), CountNoun::Result, cx.l10n),
-                        crate::gfx::isolate_bidi(&collections::name(folder))
+                        crate::gfx::isolate_bidi(&folder_name(folder, cx.l10n))
                     )
                 }
                 Scope::Group(name, _) => {
@@ -258,7 +258,7 @@ impl Screen for Books {
                 self.navigation
                     .folder
                     .as_deref()
-                    .map(collections::name)
+                    .map(|p| folder_name(p, cx.l10n))
                     .unwrap_or_else(|| cx.l10n.t("library-title").into_owned())
             };
             cx.line(
@@ -305,8 +305,10 @@ impl Screen for Books {
             }
             if let Some(path) = self.folders.get(i) {
                 let folder = &self.collections.folders[path];
-                let name = collections::name(path);
-                let parent_line = self.shared_names.contains(&name);
+                let name = folder_name(path, cx.l10n);
+                // The collision check uses the folder's own name; shared_names
+                // never counts the store folder.
+                let parent_line = self.shared_names.contains(&collections::name(path));
                 let r = self.folder_rect(cell, parent_line, t);
                 // Fields, not preview_books, so the cache can be borrowed too.
                 let picks: Vec<&Book> = self
@@ -379,8 +381,12 @@ impl Screen for Books {
             } else {
                 t.small.weight(Weight::SemiBold)
             };
-            // Home shows no progress bars or ticks.
-            let fill = progress::Fill::of(self.states.get(&book.id), self.progress).filter(|_| !self.is_home());
+            // Home has no cached states, only its summary's statuses.
+            let fill = if self.is_home() {
+                home_entry.and_then(|e| progress::Fill::on_home(&e.status))
+            } else {
+                progress::Fill::of(state, self.progress)
+            };
             if let Some(fill) = fill {
                 // A solid bar being read sits flush under the cover; a
                 // finished one, and dots always, leave a paper gap the
@@ -395,7 +401,7 @@ impl Screen for Books {
             cx.line(&book.metadata.title, title_style, Rect::new(cell.x, y, cell.w, title_h), HAlign::Left);
             let authors = Rect::new(cell.x, y + title_h, cell.w, t.mm(3.2));
             cx.line(&book.metadata.authors, t.caption.gray(INK2), authors, HAlign::Left);
-            if !self.is_home() && self.selection.is_some() {
+            if !self.is_home() && self.selection.is_some() && !crate::library::format::is_store_book(&book.path) {
                 self.draw_tick(cx, Target::Book(book.id.clone()), cell, cover);
             }
         }
@@ -686,6 +692,8 @@ impl Screen for Books {
             self.apply_mark_finished(result, cx);
         }
         self.apply_stats_reset(cx);
+        // A synopsis read that finished while Settings was up lands here.
+        self.take_synopsis(cx);
         self.take_deletes(cx);
         let Some(reader) = &mut self.reader else { return };
         if self.reader_path.as_ref().is_none_or(|path| path.exists()) {
@@ -734,6 +742,7 @@ impl Screen for Books {
             self.apply_mark_finished(result, cx);
         }
         self.apply_stats_reset(cx);
+        self.take_synopsis(cx);
         self.take_deletes(cx);
         if let Some(warm) = self.library.take_warm() {
             let waiting = self.status_waiting();

@@ -19,6 +19,8 @@ pub const MAX_BOOKS: usize = if RECENT_CANDIDATES > SHELF { RECENT_CANDIDATES + 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Status {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reading_info: Option<Box<crate::reader::reading_info::ReadingInfo>>,
     pub has_position: bool,
     pub progress: u32,
     pub last_opened: u64,
@@ -31,6 +33,7 @@ pub struct Status {
 impl From<&BookState> for Status {
     fn from(state: &BookState) -> Self {
         Self {
+            reading_info: state.reading_info.clone(),
             has_position: !state.position.0.is_empty(),
             progress: state.progress.min(10000),
             last_opened: state.last_opened,
@@ -95,13 +98,17 @@ fn stripped(book: &Book) -> Book {
             // different valid one.
             cover: m.cover.clone().filter(|c| c.chars().count() <= 512),
             synopsis: m.synopsis,
-            series: String::new(),
-            series_index: String::new(),
+            // The Continue reading card's Series slot reads these from Home,
+            // without opening the book; kept, capped like the title.
+            series: m.series.chars().take(128).collect(),
+            series_index: m.series_index.chars().take(32).collect(),
             author_sort: String::new(),
             creators: Vec::new(),
             subjects: Vec::new(),
             length: m.length,
             page_progression: m.page_progression,
+            // Read by the metadata read, persisted on the book below.
+            drm_protected: m.drm_protected,
             version: m.version,
         },
         // Only whether there is one.
@@ -109,6 +116,7 @@ fn stripped(book: &Book) -> Book {
         cover: book.cover.clone(),
         available: book.available,
         metadata_pending: book.metadata_pending,
+        drm_protected: book.drm_protected,
     }
 }
 
@@ -184,10 +192,22 @@ pub struct LibraryScope {
     pub roots: Vec<PathBuf>,
     pub text_files: bool,
     pub text_files_min_kb: u32,
+    /// Whether the counts include the device store's books: false on a
+    /// device without a store, so summaries saved before this field (which
+    /// leave it out) still match there and aren't recounted.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub show_store_books: bool,
 }
 impl LibraryScope {
-    pub fn new(roots: &[PathBuf], text_files: TextFiles) -> Self {
-        Self { roots: roots.to_vec(), text_files: text_files.show, text_files_min_kb: text_files.min_kb }
+    /// `show_store_books`: the device has a store folder and its books are
+    /// shown.
+    pub fn new(roots: &[PathBuf], text_files: TextFiles, show_store_books: bool) -> Self {
+        Self {
+            roots: roots.to_vec(),
+            text_files: text_files.show,
+            text_files_min_kb: text_files.min_kb,
+            show_store_books,
+        }
     }
 }
 
@@ -241,13 +261,13 @@ impl Summary {
         self.library_folders = folders;
         self.library_books = books;
     }
-    /// True when the cached Library counts were built for different roots or
-    /// text-file rules than `roots` and `text_files`. A complete summary
+    /// True when the cached Library counts were built for another scope
+    /// (roots, text-file rules, store books) than `scope`. A complete summary
     /// without a scope (saved by an earlier version) is stale too, so it gets
     /// recounted once and its scope saved.
-    pub fn library_counts_stale(&self, roots: &[PathBuf], text_files: TextFiles) -> bool {
+    pub fn library_counts_stale(&self, scope: &LibraryScope) -> bool {
         match &self.library_scope {
-            Some(scope) => *scope != LibraryScope::new(roots, text_files),
+            Some(saved) => saved != scope,
             None => self.complete,
         }
     }
@@ -512,6 +532,7 @@ mod tests {
                 Entry {
                     book,
                     status: Status {
+                        reading_info: None,
                         has_position: self.has_position,
                         progress: self.progress,
                         last_opened: self.last_opened,
@@ -690,8 +711,11 @@ mod tests {
         let entry = Entry::new(&b, &BookState::default());
         assert_eq!(entry.book.metadata.title, "Title 1");
         assert_eq!(entry.book.metadata.authors, "Brandon Sanderson");
-        assert!(entry.book.metadata.series.is_empty());
-        assert!(entry.book.metadata.series_index.is_empty());
+        // The card's series slot: kept, bounded like the other shown fields.
+        assert_eq!(
+            (entry.book.metadata.series.as_str(), entry.book.metadata.series_index.as_str()),
+            ("Mistborn", "3.0")
+        );
         assert!(entry.book.metadata.author_sort.is_empty());
         assert!(entry.book.metadata.creators.is_empty() && entry.book.metadata.subjects.is_empty());
         // Opening a Home book reads these two, so they stay, bounded.
@@ -708,5 +732,9 @@ mod tests {
         assert_ne!(key(&b), key(&Book { metadata: Metadata { cover: None, ..b.metadata.clone() }, ..b.clone() }));
         b.metadata.cover = Some("c".repeat(513));
         assert!(Entry::new(&b, &BookState::default()).book.metadata.cover.is_none());
+        b.metadata.series = "s".repeat(200);
+        b.metadata.series_index = "9".repeat(40);
+        let capped = Entry::new(&b, &BookState::default()).book;
+        assert_eq!((capped.metadata.series.chars().count(), capped.metadata.series_index.chars().count()), (128, 32));
     }
 }

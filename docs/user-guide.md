@@ -56,12 +56,12 @@ instead.
   permission or database error, run each one as
   `/var/local/kmc/bin/su -c "<command>"` instead.
 - **KPM without Wi-Fi:** this needs kTerm already installed, or SSH. Download
-  the `.kpkg` file from the release, such as `verso-0.6.6.kpkg`. Copy it over
+  the `.kpkg` file from the release, such as `verso-0.6.8.kpkg`. Copy it over
   USB to the top folder of the Kindle drive, next to the `documents` folder,
   not inside it. Keep its name exactly as it is; some browsers add `.gz` or
   `.tar` to it, so remove anything added. Eject the Kindle, open kTerm and run
   the command with the real file name, for example
-  `/var/local/kmc/bin/kpm install file:///mnt/us/verso-0.6.6.kpkg`.
+  `/var/local/kmc/bin/kpm install file:///mnt/us/verso-0.6.8.kpkg`.
 - **KUAL:** the same zip adds a KUAL entry. Open **KUAL → Verso → Start Verso**.
 
 **Copying from Windows to newer Kindles:** newer Kindles connect to a
@@ -122,6 +122,15 @@ Verso opens on **Home**:
   reading** offers up to eight books you haven't opened yet, newest first. You
   can turn **Recent books** or **Reading stats** off in **Settings → Library →
   Home**; your reading time is still recorded.
+  You can also choose which details the **Continue reading** card shows, in
+  **Settings → Library → Home → Continue reading**. The page shows a sketch of
+  the card with five places: one under the author, and two rows of two above
+  the progress bar. Tap a place to choose what it shows, or **Nothing** to
+  leave it empty. The card starts with the chapter title and the time left in
+  the book. A place stays hidden when the book has nothing to show there.
+  Chapter, page and time details appear once you have opened the book.
+  **Synopsis** can only go under the author. It fills the free space on the
+  card, and stays hidden when fewer than two lines fit.
 - **No books yet:** when the first scan finds no books, Home offers **Send
   books over Wi-Fi** and **Choose folders**.
 - **Notice bar:** a bar above the bottom cards tells you when an update is
@@ -210,6 +219,22 @@ A library folder without any books in it still shows in Library, marked
 read, such as Kindle books. Inside a library folder, a subfolder that holds
 only such files is hidden.
 
+**Store books (Kobo and Tolino):** On a Kobo, or a Tolino running Kobo
+firmware, Verso also scans the folder where the store keeps its downloads
+(`/mnt/onboard/.kobo/kepub`). Books downloaded there appear automatically when
+they aren't protected by DRM, without copying or renaming them. They show in a
+**Store books** folder in Library, and in Authors, Series, Genres, Status, All
+books and Search. The folder appears only when at least one readable store book
+is there. Store books and the Store books folder are read-only: you can't
+select, move, rename or delete them in Verso, and the folder isn't offered as an
+upload or download destination in Wi-Fi transfer. In the Wi-Fi transfer
+**Books** tab they download as `.epub` files and have no **Delete** button.
+
+Encrypted store books stay hidden. **Settings → Library → Store books** (on by
+default) turns scanning of the store folder on or off, and shows how many
+protected store books are hidden, such as *12 DRM-protected books are hidden.*
+Turning it off hides the store books and the count without touching the files.
+
 - **Ordering:** subfolders come first, by name, including empty ones. Books
   follow. The **Sort** button, here and in Search, offers:
   - **Title** (default). When a book has a sort title in its metadata, Verso
@@ -251,7 +276,8 @@ only such files is hidden.
     PDF, CBZ or FB2, in the bottom-left corner of its cover. In List view the
     format follows the author. EPUB books show no format, since most books are
     EPUBs. A book's **Details** always name its format.
-- **Progress bars** appear under covers, and under rows in List view. In
+- **Progress bars** appear under covers, and under rows in List view. **Recent
+  books** on Home show them too. In
   **Settings → Library → Progress bars**, choose a **Style**: *Solid* (default)
   or *Dotted*, where the read part shows as larger dots. **Bar length follows
   book length** (off by default) gives longer books longer bars, with about a
@@ -1134,7 +1160,9 @@ when you exit to connect over USB, or after 10 minutes without activity.
   most books is chosen for you to start with. A plain FB2 or a text file can
   be at most 256 MB, and a text file the Library would hide (see **Text files**
   above) is refused with the reason. You can also search books
-  (accents don't matter), download them or delete them.
+  (accents don't matter), download them or delete them. Store books are
+  read-only: they have no **Delete** button, and downloading one saves it with
+  an `.epub` name.
 - **Highlights:** the books you highlighted in, with a search of their own.
   Tap a book's title or its eye button to preview its highlights, notes and
   bookmarks on the page, grouped by chapter and shown in each highlight's
