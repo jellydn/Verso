@@ -51,7 +51,7 @@ mod kobo_power;
 #[cfg(any(feature = "kobo", test))]
 #[cfg_attr(not(feature = "kobo"), allow(dead_code))]
 mod kobo_profiles;
-#[cfg(any(feature = "kobo", test))]
+#[cfg(any(feature = "kobo", feature = "kindle", test))]
 #[cfg_attr(not(feature = "kobo"), allow(dead_code))]
 mod kobo_sleep;
 #[cfg(any(feature = "kobo", test))]
@@ -651,6 +651,16 @@ pub trait Platform {
     /// reading when it starts (and on wake), after a second's dwell for a
     /// turn. Only where `DeviceModel::accelerometer`.
     fn set_auto_rotate(&mut self, _on: bool) {}
+
+    /// Verso runs sleep itself here (a Kindle without powerd), so its idle
+    /// timeout is Verso's setting (`set_sleep_after`), not the firmware's.
+    fn has_own_sleep(&self) -> bool {
+        false
+    }
+
+    /// How long without a touch or a page key before Verso sleeps, where
+    /// `has_own_sleep`.
+    fn set_sleep_after(&mut self, _after: Duration) {}
 
     /// The way the device is held now, for the startup orientation with
     /// auto-rotate on; `None` when the sensor can't tell.
