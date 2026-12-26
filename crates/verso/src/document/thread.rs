@@ -1065,8 +1065,10 @@ impl EngineLoop {
             let near = pdf::parse_position(position).map_or(0, |(page, _)| page);
             Book::Pdf(Box::new(PdfDocument::open(&path, self.dimensions, self.dpi, page, pdf, near)?))
         } else {
-            if format == Some(BookFormat::Epub) {
-                crate::library::epub::refuse_drm(&path)?;
+            match format {
+                Some(BookFormat::Epub) => crate::library::epub::refuse_drm(&path)?,
+                Some(BookFormat::Mobi) => crate::library::mobi::refuse_drm(&path)?,
+                _ => {}
             }
             let mut d = self.engine.open_with_language(&path, language, &layout, Some((typography, page)))?;
             let key = prelayout::key(&layout, typography, page, self.dpi, self.font_hash, language);

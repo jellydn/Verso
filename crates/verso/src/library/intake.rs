@@ -49,6 +49,8 @@ pub(crate) const PDF_HEADER_WITHIN: usize = 1024;
 
 /// A TAR (`.cbt`) has "ustar" at this offset of its first header.
 const TAR_MAGIC: (usize, &[u8; 5]) = (257, b"ustar");
+/// A MOBI's Palm database type and creator, at offset 60.
+const MOBI_MAGIC: (usize, &[u8; 8]) = (60, b"BOOKMOBI");
 
 /// An FB2 starts with `<?xml` or `<FictionBook` within this many bytes
 /// (after a BOM and blank lines).
@@ -596,6 +598,11 @@ pub fn sniff(format: BookFormat, name: &str, first: &[u8]) -> Result<(), Error> 
                 return Err(Error::Invalid("This file isn't a valid FB2 book. Use the Files tab for other files."));
             }
         }
+        BookFormat::Mobi => {
+            if first.get(MOBI_MAGIC.0..MOBI_MAGIC.0 + MOBI_MAGIC.1.len()) != Some(MOBI_MAGIC.1) {
+                return Err(Error::Invalid("This file isn't a valid MOBI book. Use the Files tab for other files."));
+            }
+        }
         BookFormat::Text => {
             // UTF-16 holds NUL bytes; anything else with one isn't text.
             let utf16 = first.starts_with(&[0xFF, 0xFE]) || first.starts_with(&[0xFE, 0xFF]);
@@ -660,6 +667,7 @@ pub fn header_bytes(format: BookFormat, name: &str) -> usize {
         BookFormat::Comic => ZIP_HEADER.len(),
         BookFormat::Fb2 if is_zipped_fb2(name) => ZIP_HEADER.len(),
         BookFormat::Fb2 => FB2_HEADER_WITHIN,
+        BookFormat::Mobi => MOBI_MAGIC.0 + MOBI_MAGIC.1.len(),
         BookFormat::Markdown | BookFormat::Text => 1,
     }
 }
@@ -674,6 +682,7 @@ pub fn read_book_metadata(path: &Path, format: BookFormat) -> Result<Metadata, E
         BookFormat::Pdf => (super::pdf::read_metadata(path), "Not a valid PDF"),
         BookFormat::Comic => (super::comic::read_metadata(path), "Not a valid comic"),
         BookFormat::Fb2 => (super::fb2::read_metadata(path), "Not a valid FB2 book"),
+        BookFormat::Mobi => (super::mobi::read_metadata(path), "Not a valid MOBI book"),
         BookFormat::Text => (super::text::read_metadata(path), "Not a valid text file"),
         BookFormat::Markdown => (crate::markdown::read_metadata(path), "Not a valid Markdown file"),
     };

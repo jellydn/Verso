@@ -132,6 +132,7 @@ pub fn benchmark(index: &super::LibraryIndex) -> serde_json::Value {
 /// For EPUBs, samples from the middle of the linear spine to avoid front/back
 /// matter in another language; for Markdown, strips frontmatter and markup from
 /// the opening prose; for FB2, the start of the bodies without the notes;
+/// for MOBI, text from the middle of its text records;
 /// for text files, the opening text; for PDFs, reads the first pages' text (none in scans); comics have none.
 pub fn sample(path: &Path) -> Result<String> {
     match BookFormat::from_path(path) {
@@ -141,6 +142,7 @@ pub fn sample(path: &Path) -> Result<String> {
         // Pictures only: the language is the one ComicInfo.xml names, if any.
         Some(BookFormat::Comic) => Ok(String::new()),
         Some(BookFormat::Fb2) => Ok(truncate(super::fb2::sample(path, SAMPLE_LIMIT)?)),
+        Some(BookFormat::Mobi) => Ok(truncate(super::mobi::sample(path, SAMPLE_LIMIT)?)),
         Some(BookFormat::Text) => Ok(truncate(super::text::sample(path, SAMPLE_LIMIT)?)),
         None => anyhow::bail!("Unsupported book format: {}", path.display()),
     }

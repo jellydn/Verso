@@ -756,6 +756,7 @@ redact_stream() {
         n = last_ext_end(low, ".epub")
         pos = last_ext_end(low, ".fb2"); if (pos > n) n = pos
         pos = last_ext_end(low, ".fbz"); if (pos > n) n = pos
+        pos = last_ext_end(low, ".mobi"); if (pos > n) n = pos
         pos = last_ext_end(low, ".txt"); if (pos > n) n = pos
         pos = last_ext_end(low, ".pdf"); if (pos > n) n = pos
         pos = last_ext_end(low, ".cbz"); if (pos > n) n = pos

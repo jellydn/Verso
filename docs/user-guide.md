@@ -187,8 +187,8 @@ reset can't be undone. Reading starts counting again the next time you read.
 
 Verso looks for books in the folders chosen during setup (or
 `/mnt/us/documents` if you skipped it). It searches these folders and all
-their subfolders for `.epub`, `.fb2`, `.fbz`, `.fb2.zip`, `.pdf`, `.cbz`,
-`.cbt`, `.md`, `.markdown` and `.txt` files, skipping hidden files, `.sdr`
+their subfolders for `.epub`, `.fb2`, `.fbz`, `.fb2.zip`, `.mobi`, `.pdf`,
+`.cbz`, `.cbt`, `.md`, `.markdown` and `.txt` files, skipping hidden files, `.sdr`
 folders and symlinks. When a library folder is the whole Kindle storage, Verso
 also skips the folders of apps that live there (`extensions`, `koreader`,
 `verso`, `system`, `fonts` and a few more) so their files never show up as
@@ -418,12 +418,15 @@ Verso reads these formats:
 - **PDF** (`.pdf`)
 - **CBZ and CBT comics** (`.cbz`, `.cbt`)
 - **FB2** (`.fb2`, and zipped as `.fbz` or `.fb2.zip`)
+- **MOBI** (`.mobi`)
 - **Text** (`.txt`)
 - **Markdown** (`.md`, `.markdown`): CommonMark, with GFM tables,
   strikethrough, task lists and footnotes
 
-Books must be free of DRM. A DRM-protected EPUB shows a notice instead of
-opening. Amazon's AZW3, KFX and MOBI books aren't supported.
+Books must be free of DRM. A DRM-protected EPUB or MOBI shows a notice instead
+of opening. Amazon's AZW3 and KFX books aren't supported. A MOBI made for a
+fixed layout, such as a picture book, can show its pages out of shape: convert
+it to EPUB or PDF with Calibre for a better result.
 
 - **PDFs** support **Contents**, **Search** and page **Bookmarks**. You can't
   select text or look words up in a PDF yet. A PDF or comic that is

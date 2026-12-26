@@ -23,13 +23,15 @@ pub enum BookFormat {
     Comic,
     /// FictionBook: `.fb2`, or zipped as `.fbz` or `.fb2.zip`.
     Fb2,
+    /// Mobipocket (`.mobi`), opened by crengine.
+    Mobi,
     /// Plain text (`.txt`).
     Text,
 }
 
 /// Extensions and their formats, longest first so `fb2.zip` wins over a bare
 /// `zip` (which is never a book).
-const EXTENSIONS: [(&str, BookFormat); 10] = [
+const EXTENSIONS: [(&str, BookFormat); 11] = [
     ("fb2.zip", BookFormat::Fb2),
     ("markdown", BookFormat::Markdown),
     ("epub", BookFormat::Epub),
@@ -39,6 +41,7 @@ const EXTENSIONS: [(&str, BookFormat); 10] = [
     ("cbt", BookFormat::Comic),
     ("fb2", BookFormat::Fb2),
     ("fbz", BookFormat::Fb2),
+    ("mobi", BookFormat::Mobi),
     ("txt", BookFormat::Text),
 ];
 
@@ -109,6 +112,7 @@ impl BookFormat {
             Self::Pdf => "pdf",
             Self::Comic => "cbz",
             Self::Fb2 => "fb2",
+            Self::Mobi => "mobi",
             Self::Text => "txt",
         }
     }
@@ -121,6 +125,7 @@ impl BookFormat {
             Self::Pdf => "PDF",
             Self::Comic => "CBZ",
             Self::Fb2 => "FB2",
+            Self::Mobi => "MOBI",
             Self::Text => "TXT",
         }
     }
@@ -136,8 +141,8 @@ impl BookFormat {
 
     /// All recognized extensions (lowercase, without leading dot).
     #[cfg_attr(not(test), allow(dead_code))]
-    pub const ALL_EXTENSIONS: [&'static str; 10] =
-        ["epub", "md", "markdown", "pdf", "cbz", "cbt", "fb2", "fbz", "fb2.zip", "txt"];
+    pub const ALL_EXTENSIONS: [&'static str; 11] =
+        ["epub", "md", "markdown", "pdf", "cbz", "cbt", "fb2", "fbz", "fb2.zip", "mobi", "txt"];
 
     /// Whether the library lists the file at `path`: every book format, a
     /// text file only when `text` does. `size` is asked for text files only;
@@ -267,6 +272,7 @@ mod tests {
             ("Tale.FBZ", Some(BookFormat::Fb2)),
             ("tale.fb2.zip", Some(BookFormat::Fb2)),
             ("Tale.Fb2.ZIP", Some(BookFormat::Fb2)),
+            ("Fox.MOBI", Some(BookFormat::Mobi)),
             ("notes.txt", Some(BookFormat::Text)),
             ("NOTES.TXT", Some(BookFormat::Text)),
             ("archive.zip", None),
@@ -310,7 +316,7 @@ mod tests {
         assert_eq!(BookFormat::Text.extension(), "txt");
         assert_eq!(
             BookFormat::ALL_EXTENSIONS,
-            ["epub", "md", "markdown", "pdf", "cbz", "cbt", "fb2", "fbz", "fb2.zip", "txt"]
+            ["epub", "md", "markdown", "pdf", "cbz", "cbt", "fb2", "fbz", "fb2.zip", "mobi", "txt"]
         );
         let mut listed: Vec<_> = EXTENSIONS.iter().map(|(e, _)| *e).collect();
         listed.sort();

@@ -1,8 +1,9 @@
 //! The Books tab API: list, search, upload,
 //! download, delete and New folder. Uploads accept `.epub`, `.pdf`, `.cbz`, `.cbt`,
-//! `.fb2`, `.fbz`, `.fb2.zip`, `.txt`, `.md` and `.markdown`, and check early: the
-//! zip header (EPUB, CBZ, zipped FB2), `%PDF-` (PDF), `ustar` at offset 257
-//! (CBT), `<?xml` or `<FictionBook` (FB2), NUL bytes (TXT), NUL/UTF-8/size
+//! `.fb2`, `.fbz`, `.fb2.zip`, `.mobi`, `.txt`, `.md` and `.markdown`, and check
+//! early: the zip header (EPUB, CBZ, zipped FB2), `%PDF-` (PDF), `ustar` at offset
+//! 257 (CBT), `<?xml` or `<FictionBook` (FB2), `BOOKMOBI` at offset 60 (MOBI),
+//! NUL bytes (TXT), NUL/UTF-8/size
 //! (Markdown), and that a TXT would show under the Text files rule. They
 //! stream into a `.part` file while hashing SHA-256 in 64 KB chunks, validate
 //! with the library's metadata readers, resolve name clashes as
