@@ -1,5 +1,35 @@
 # Verso
 
+> **This is verso-inkwell, a fork of [ShaderCompilation/Verso](https://github.com/ShaderCompilation/Verso) that also runs on a Kindle without Amazon's powerd, such as a Kindle running the [Inkwell](https://github.com/pragyaangaur/inkwell) home screen.** Upstream keeps this out of tree ([#118](https://github.com/ShaderCompilation/Verso/pull/118)), so this fork merges upstream `master` as it moves. [CHANGELOG.md](CHANGELOG.md) lists every change from upstream and every sync. Report Inkwell problems [here](https://github.com/jellydn/verso-inkwell/issues), not upstream.
+>
+> **What the fork adds under Inkwell:** Verso starts from the Inkwell home screen, runs sleep and wake itself from the power button, turns Wi-Fi off and on around each sleep, reads Wi-Fi from `wlan0`, and has **Settings → Display → Sleep after** (5 to 60 minutes, 15 by default). On Amazon's own system it takes the same path as upstream Verso.
+>
+> **Tested on:** Kindle Paperwhite 4, firmware 5.18.1. The frontlight table is for the PW4 only; other Kindles under Inkwell are untested.
+>
+> ### Install under Inkwell
+>
+> 1. Download `verso-0.6.8.zip` from the [v0.6.8-inkwell-poc2 release](https://github.com/jellydn/verso-inkwell/releases/tag/v0.6.8-inkwell-poc2) and check it against `SHA256SUMS`.
+> 2. Connect the Kindle by USB (or use its drive another way) and unzip the file onto the drive. It adds the `verso/` folder; Inkwell needs only that folder, so you can delete the `extensions/` and `documents/` parts it also adds.
+> 3. Add Verso to the home screen. Over SSH or in Inkwell's Terminal, run:
+>
+>    ```sh
+>    echo 'Verso|book|sh /mnt/us/verso/verso.sh inkwell' >> /etc/own/apps
+>    ```
+>
+>    Home shows the Verso icon within a minute, or when you leave an app.
+>
+> When Inkwell's reviewed catalog has Verso ([pragyaangaur/inkwell#55](https://github.com/pragyaangaur/inkwell/pull/55)), you can install, update and remove it from **Settings → Apps** instead. That install is refused if `/mnt/us/verso` already holds a manual install, so move that folder away first.
+>
+> ### Use it
+>
+> - Put books (EPUB, PDF, FB2, CBZ/CBT, TXT, Markdown) anywhere in `documents/` on the drive. Verso does not read MOBI, AZW3 or KFX; convert them to EPUB with Calibre.
+> - Tap **Verso** on Inkwell home. Tap the exit icon at the top right of Home or Library to go back to Inkwell.
+> - Press the power button to sleep and again to wake. Verso also sleeps by itself after the time set in **Settings → Display → Sleep after**.
+> - Turn Wi-Fi on in Inkwell's Wi-Fi app before you start Verso. Verso uses it for progress sync, OPDS catalogues and dictionary downloads, but it cannot switch Wi-Fi itself.
+> - Verso's log is `verso/verso.log` on the drive. Attach it to an issue.
+>
+> Everything below is upstream's README.
+
 A fast, modern e-reader for Kindle and Kobo, written in Rust. It reads EPUB,
 FB2, PDF, CBZ/CBT comics, Markdown and plain text.
 
