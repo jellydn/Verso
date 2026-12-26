@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verso on Inkwell: a fast reader for your Linux Kindle</title>
+<meta name="description" content="Verso, the fast e-reader for jailbroken Kindles, running under the Inkwell home screen on a Kindle Paperwhite 4.">
+<meta property="og:title" content="Verso on Inkwell">
+<meta property="og:description" content="A fast e-reader for a Kindle that runs Inkwell instead of Amazon's software.">
+<meta property="og:image" content="img/inkwell-home.png">
+<style>
+  :root {
+    --paper: #f6f4ef; --ink: #161616; --soft: #5b5b57; --rule: #d9d5cc; --card: #fffefb;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); color: var(--ink); }
+  body { margin: 0; font: 17px/1.6 var(--sans); }
+  a { color: inherit; text-underline-offset: 3px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; font-size: 15px; }
+  header.top .brand { font: 600 18px var(--serif); letter-spacing: .02em; text-decoration: none; }
+  header.top nav a { margin-left: 20px; color: var(--soft); text-decoration: none; }
+  header.top nav a:hover { color: var(--ink); }
+
+  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; padding: 40px 0 72px; }
+  .eyebrow { font: 600 12px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--soft); }
+  h1 { font: 500 clamp(40px, 6vw, 64px)/1.05 var(--serif); margin: 14px 0 20px; letter-spacing: -.01em; }
+  .lede { font-size: 19px; color: #333; max-width: 34em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .btn { display: inline-block; padding: 12px 20px; border-radius: 999px; border: 1.5px solid var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+  .btn.primary { background: var(--ink); color: var(--paper); }
+  .btn:hover { opacity: .85; }
+  .note { margin-top: 14px; font-size: 13px; color: var(--soft); }
+
+  .device { position: relative; background: #1d1d1d; border-radius: 28px; padding: 22px 20px 44px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.45); }
+  .device img { display: block; width: 100%; height: auto; border-radius: 3px; background: #fff; filter: contrast(1.03); }
+  .device::after { content: "kindle"; position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font: 11px var(--sans); letter-spacing: .3em; color: #777; }
+  .hero .pair { position: relative; height: 560px; }
+  .hero .pair .device { position: absolute; width: 300px; }
+  .hero .pair .back { right: 0; top: 0; transform: rotate(4deg); }
+  .hero .pair .front { left: 0; top: 60px; transform: rotate(-3deg); }
+
+  section { padding: 72px 0; border-top: 1px solid var(--rule); }
+  h2 { font: 500 clamp(28px, 3.6vw, 38px)/1.15 var(--serif); margin: 0 0 12px; }
+  .sub { color: var(--soft); max-width: 40em; margin: 0 0 36px; }
+
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .flow figure { margin: 0; }
+  .flow figcaption { margin-top: 14px; font-size: 15px; }
+  .flow figcaption b { display: block; font: 600 17px var(--serif); margin-bottom: 2px; }
+  .flow .device { padding: 14px 12px 32px; border-radius: 20px; }
+  .flow .device::after { bottom: 9px; font-size: 9px; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .feature { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 22px; }
+  .feature h3 { font: 600 18px var(--serif); margin: 0 0 6px; }
+  .feature p { margin: 0; color: #3a3a37; font-size: 15px; }
+
+  .install { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  .install > *, .flow > *, .features > * { min-width: 0; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+  ol.steps li { counter-increment: s; position: relative; padding: 0 0 26px 52px; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font: 600 15px var(--serif); }
+  ol.steps b { display: block; font: 600 17px var(--serif); }
+  pre { background: var(--ink); color: #f3f1ea; padding: 14px 16px; border-radius: 10px; overflow-x: auto; font: 13px/1.5 var(--mono); margin: 10px 0 0; }
+  code { font-family: var(--mono); font-size: .9em; }
+  .catalog { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 22px; }
+  .catalog .device { max-width: 260px; margin: 18px auto 0; padding: 14px 12px 32px; border-radius: 20px; }
+  .catalog .device::after { bottom: 9px; font-size: 9px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font: 600 13px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+  td.ok { white-space: nowrap; font-weight: 600; }
+
+  footer { border-top: 1px solid var(--rule); padding: 36px 0 56px; color: var(--soft); font-size: 14px; }
+  footer p { margin: 6px 0; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 24px; padding-top: 16px; }
+    .hero .pair { height: 470px; max-width: 420px; margin: 0 auto; width: 100%; }
+    .hero .pair .device { width: 230px; }
+    .flow, .features, .install { grid-template-columns: 1fr; }
+    .flow { max-width: 360px; margin: 0 auto; }
+    header.top nav a:not(.gh) { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#">Verso on Inkwell</a>
+    <nav>
+      <a href="#tour">Tour</a>
+      <a href="#install">Install</a>
+      <a href="#status">Status</a>
+      <a class="gh" href="https://github.com/jellydn/verso-inkwell">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <div class="eyebrow">For Kindles running Inkwell</div>
+      <h1>A real book reader for your Linux Kindle.</h1>
+      <p class="lede"><a href="https://github.com/pragyaangaur/inkwell">Inkwell</a> turns a jailbroken Kindle Paperwhite into a small Linux computer. <a href="https://github.com/ShaderCompilation/Verso">Verso</a> is a fast e-reader with good typography. This build lets Verso run under Inkwell, without any of Amazon's software: tap it on the home screen, read, sleep, wake and come back home.</p>
+      <div class="cta">
+        <a class="btn primary" href="#install">Install it</a>
+        <a class="btn" href="https://github.com/jellydn/verso-inkwell/releases/tag/v0.6.8-inkwell-poc2">Download v0.6.8</a>
+      </div>
+      <p class="note">Tested on a Kindle Paperwhite 4, firmware 5.18.1. Free and open source (AGPL-3.0).</p>
+    </div>
+    <div class="pair" aria-hidden="true">
+      <div class="device back"><img src="img/verso-home.png" alt="" width="1072" height="1448"></div>
+      <div class="device front"><img src="img/inkwell-home.png" alt="" width="1072" height="1448"></div>
+    </div>
+  </div>
+</div>
+
+<section id="tour">
+  <div class="wrap">
+    <h2>From the home screen to the page</h2>
+    <p class="sub">Screenshots taken on a Paperwhite 4. Book titles and text are blurred.</p>
+    <div class="flow">
+      <figure>
+        <div class="device"><img src="img/inkwell-home.png" alt="Inkwell home screen with a Verso icon in the bottom row" width="1072" height="1448" loading="lazy"></div>
+        <figcaption><b>1. Tap Verso</b>Verso sits on Inkwell's home screen next to the other apps.</figcaption>
+      </figure>
+      <figure>
+        <div class="device"><img src="img/verso-home.png" alt="Verso Home with the current book and recent books, blurred" width="1072" height="1448" loading="lazy"></div>
+        <figcaption><b>2. Pick up where you stopped</b>Your current book, recent books, the library and reading stats.</figcaption>
+      </figure>
+      <figure>
+        <div class="device"><img src="img/verso-page.png" alt="A Verso book page, blurred" width="1072" height="1448" loading="lazy"></div>
+        <figcaption><b>3. Read</b>Fast page turns, clean typography, highlights and dictionary lookups.</figcaption>
+      </figure>
+      <figure>
+        <div class="device"><img src="img/verso-catalog.png" alt="Verso browsing a BookOrbit OPDS catalogue" width="1072" height="1448" loading="lazy"></div>
+        <figcaption><b>4. Get books over Wi-Fi</b>Browse an OPDS server such as BookOrbit or Calibre, and sync progress with it.</figcaption>
+      </figure>
+      <figure>
+        <div class="device"><img src="img/verso-settings.png" alt="Verso Settings list" width="1072" height="1448" loading="lazy"></div>
+        <figcaption><b>5. Make it yours</b>Fonts, margins, refresh, dictionaries and how long before it sleeps.</figcaption>
+      </figure>
+      <figure>
+        <div class="device"><img src="img/inkwell-apps.png" alt="Inkwell Settings, Apps screen listing Touchpad USB and Verso" width="1072" height="1448" loading="lazy"></div>
+        <figcaption><b>6. Manage it from Inkwell</b>Tap exit to go back home. Inkwell's Settings → Apps lists Verso next to other catalog apps.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What this build adds</h2>
+    <p class="sub">Upstream Verso expects Amazon's system services. Under Inkwell they are gone, so this build does their job itself. On Amazon's own system it behaves like upstream Verso.</p>
+    <div class="features">
+      <div class="feature"><h3>Starts from Inkwell</h3><p>The launcher no longer needs Amazon's power service, and runs Verso from a copy in memory because Inkwell's drive can't run programs.</p></div>
+      <div class="feature"><h3>Sleeps and wakes on its own</h3><p>The power button puts the Kindle to sleep and wakes it. The front light goes off and comes back.</p></div>
+      <div class="feature"><h3>Sleep after</h3><p>Choose 5, 10, 15, 30 or 60 minutes in Settings → Display. Verso sleeps by itself when you stop reading.</p></div>
+      <div class="feature"><h3>Wi-Fi that survives sleep</h3><p>The Paperwhite 4's Wi-Fi chip doesn't survive a sleep, so Verso turns it off before each sleep and back on after.</p></div>
+      <div class="feature"><h3>Sees Inkwell's Wi-Fi</h3><p>Progress sync, OPDS catalogues and dictionary downloads use the connection Inkwell set up.</p></div>
+      <div class="feature"><h3>Kept in sync</h3><p>The fork merges every upstream Verso release and lists each change in its changelog.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap install">
+    <div>
+      <h2>Install</h2>
+      <p class="sub">About five minutes. You need a Kindle that already runs Inkwell.</p>
+      <ol class="steps">
+        <li><b>Download</b>Get <code>verso-0.6.8.zip</code> from the <a href="https://github.com/jellydn/verso-inkwell/releases/tag/v0.6.8-inkwell-poc2">release page</a> and check it against <code>SHA256SUMS</code>.</li>
+        <li><b>Copy it to the Kindle</b>Connect the Kindle by USB and unzip the file onto its drive. Inkwell needs only the <code>verso/</code> folder.</li>
+        <li><b>Add it to home</b>Over SSH or in Inkwell's Terminal, run:
+          <pre>echo 'Verso|book|sh /mnt/us/verso/verso.sh inkwell' \
+  &gt;&gt; /etc/own/apps</pre>
+          The Verso icon shows up within a minute.</li>
+        <li><b>Add your books</b>Put EPUB, PDF, FB2, CBZ, TXT or Markdown files in <code>documents/</code>. MOBI, AZW3 and KFX don't open; convert them to EPUB with Calibre.</li>
+      </ol>
+    </div>
+    <div class="catalog">
+      <h3 style="font:600 20px var(--serif);margin:0 0 6px">Coming: one tap from Settings → Apps</h3>
+      <p style="margin:0;color:#3a3a37;font-size:15px">Inkwell has an app catalog in beta. Verso is waiting for review there (<a href="https://github.com/pragyaangaur/inkwell/pull/55">inkwell#55</a>). Once it is in, you install, update and remove Verso from the Apps screen, with every file checked against its hash.</p>
+    </div>
+  </div>
+</section>
+
+<section id="status">
+  <div class="wrap">
+    <h2>Status</h2>
+    <p class="sub">A working build that people read with every day, not an official Verso release.</p>
+    <table>
+      <tr><th>Check on a Paperwhite 4 (5.18.1)</th><th>Result</th></tr>
+      <tr><td>Start from Inkwell home, page turns, front light, touch</td><td class="ok">Works</td></tr>
+      <tr><td>Sleep and wake on the power button, and Sleep after</td><td class="ok">Works</td></tr>
+      <tr><td>Wi-Fi back after a sleep, progress sync, dictionary downloads</td><td class="ok">Works</td></tr>
+      <tr><td>Exit back to Inkwell home</td><td class="ok">Works</td></tr>
+      <tr><td>Paperwhite 3 and other Kindles under Inkwell</td><td class="ok">Untested</td></tr>
+    </table>
+    <p class="note">The release is not signed with Verso's key, and Verso's own updater ignores it. Report problems on the <a href="https://github.com/jellydn/verso-inkwell/issues">fork's issue tracker</a>, not upstream.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><a href="https://github.com/ShaderCompilation/Verso">Verso</a> by ShaderCompilation, AGPL-3.0. <a href="https://github.com/pragyaangaur/inkwell">Inkwell</a> by Pragyaan Gaur, MIT. Inkwell support in <a href="https://github.com/jellydn/verso-inkwell">jellydn/verso-inkwell</a> (<a href="https://github.com/jellydn/verso-inkwell/blob/master/CHANGELOG.md">changelog</a>).</p>
+    <p>Not affiliated with Amazon. Kindle is a trademark of Amazon.com, Inc.</p>
+  </div>
+</footer>
+</body>
+</html>
